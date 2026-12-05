@@ -1,57 +1,79 @@
 #pragma once
 
 #include <JuceHeader.h>
-#include "PluginProcessor.h"
-#include <memory>
 #include <vector>
 
-class HarmonicSeriesSynthesiserAudioProcessorEditor : public juce::AudioProcessorEditor
+class HarmonicSeriesSynthesiserAudioProcessor : public juce::AudioProcessor
 {
 public:
-    explicit HarmonicSeriesSynthesiserAudioProcessorEditor(HarmonicSeriesSynthesiserAudioProcessor&);
-    ~HarmonicSeriesSynthesiserAudioProcessorEditor() override = default;
+    HarmonicSeriesSynthesiserAudioProcessor();
+    ~HarmonicSeriesSynthesiserAudioProcessor() override = default;
 
-    void paint(juce::Graphics&) override;
-    void resized() override;
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+    void releaseResources() override;
+
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override;
+
+    void processBlock(juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
+
+    juce::AudioProcessorEditor* createEditor() override;
+    bool hasEditor() const override { return true; }
+
+    const juce::String getName() const override { return JucePlugin_Name; }
+
+    bool acceptsMidi() const override { return true; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.5; }
+
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return {}; }
+    void changeProgramName(int, const juce::String&) override {}
+
+    void getStateInformation(juce::MemoryBlock& destData) override;
+    void setStateInformation(const void* data, int sizeInBytes) override;
+
+    juce::AudioProcessorValueTreeState apvts;
 
 private:
-    using SliderAttachment = juce::AudioProcessorValueTreeState::SliderAttachment;
-    using ComboAttachment = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
-    using ButtonAttachment = juce::AudioProcessorValueTreeState::ButtonAttachment;
+    static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 
-    struct RotaryKnob
-    {
-        juce::Slider slider;
-        juce::Label label;
-        std::unique_ptr<SliderAttachment> attachment;
-    };
+    double renderPolyBlep(double t, double dt) const noexcept;
+    double renderWave(double phase, double phaseInc, int waveType, double pw) const noexcept;
+    void updateFilterCoefficients(double cutoffHz, double resonance, int filterType, int slopeIndex);
 
-    struct ChoiceControl
-    {
-        juce::ComboBox box;
-        juce::Label label;
-        std::unique_ptr<ComboAttachment> attachment;
-    };
+    double currentSampleRate = 44100.0;
+    double hostBpm = 120.0;
 
-    void addKnob(const juce::String& paramID, const juce::String& text);
-    void addChoice(const juce::String& paramID, const juce::String& text, ChoiceControl& control);
-    void layoutKnob(RotaryKnob& k, juce::Rectangle<int> cell);
-    void layoutChoice(ChoiceControl& c, juce::Rectangle<int> bounds);
+    int activeNote = -1;
+    float noteVelocity = 0.0f;
 
-    HarmonicSeriesSynthesiserAudioProcessor& audioProcessor;
+    double currentHarmonicIndex = 1.0;
+    double targetHarmonicIndex = 1.0;
+    double currentTiltGain = 1.0;
+    double targetTiltGain = 1.0;
 
-    juce::Label titleLabel;
-    std::vector<std::unique_ptr<RotaryKnob>> knobs;
+    double osc1Phase = 0.0;
+    double osc2Phase = 0.0;
+    double subPhase = 0.0;
+    double lfoPhase = 0.0;
+    double driftPhase = 0.0;
 
-    ChoiceControl osc1WaveCtrl;
-    ChoiceControl osc2WaveCtrl;
-    ChoiceControl filterTypeCtrl;
-    ChoiceControl filterSlopeCtrl;
-    ChoiceControl lfoSyncDivCtrl;
-    ChoiceControl lfoDestCtrl;
+    juce::ADSR ampEnv;
+    juce::ADSR filterEnv;
 
-    juce::ToggleButton lfoSyncButton { "Sync" };
-    std::unique_ptr<ButtonAttachment> lfoSyncAttachment;
+    juce::dsp::StateVariableTPTFilter<float> filterStage1;
+    juce::dsp::StateVariableTPTFilter<float> filterStage2;
 
-    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicSeriesSynthesiserAudioProcessorEditor)
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedCutoff;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedResonance;
+    juce::SmoothedValue<float, juce::ValueSmoothingTypes::Linear> smoothedMasterGain;
+
+    std::vector<float> delayBufferL;
+    std::vector<float> delayBufferR;
+    int delayWriteIndex = 0;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicSeriesSynthesiserAudioProcessor)
 };
