@@ -26,23 +26,31 @@ private:
         std::unique_ptr<SliderAttachment> attachment;
     };
 
+    struct ChoiceControl
+    {
+        juce::ComboBox box;
+        juce::Label label;
+        std::unique_ptr<ComboAttachment> attachment;
+    };
+
     void addKnob(const juce::String& paramID, const juce::String& text);
-    void addChoice(const juce::String& paramID, const juce::String& text, juce::ComboBox& box);
+    void addChoice(const juce::String& paramID, const juce::String& text, ChoiceControl& control);
+    void layoutKnob(RotaryKnob& k, juce::Rectangle<int> cell);
+    void layoutChoice(ChoiceControl& c, juce::Rectangle<int> bounds);
 
     HarmonicSeriesSynthesiserAudioProcessor& audioProcessor;
 
     juce::Label titleLabel;
     std::vector<std::unique_ptr<RotaryKnob>> knobs;
 
-    juce::ComboBox osc1WaveBox;
-    juce::ComboBox osc2WaveBox;
-    juce::ComboBox filterTypeBox;
-    juce::ComboBox filterSlopeBox;
-    juce::ComboBox lfoSyncDivBox;
-    juce::ComboBox lfoDestBox;
-    juce::ToggleButton lfoSyncButton { "Sync" };
+    ChoiceControl osc1WaveCtrl;
+    ChoiceControl osc2WaveCtrl;
+    ChoiceControl filterTypeCtrl;
+    ChoiceControl filterSlopeCtrl;
+    ChoiceControl lfoSyncDivCtrl;
+    ChoiceControl lfoDestCtrl;
 
-    std::vector<std::unique_ptr<ComboAttachment>> comboAttachments;
+    juce::ToggleButton lfoSyncButton { "Sync" };
     std::unique_ptr<ButtonAttachment> lfoSyncAttachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicSeriesSynthesiserAudioProcessorEditor)
