@@ -4,20 +4,24 @@ HarmonicSeriesSynthesiserAudioProcessorEditor::HarmonicSeriesSynthesiserAudioPro
     HarmonicSeriesSynthesiserAudioProcessor& p)
     : AudioProcessorEditor(&p), audioProcessor(p)
 {
-    setSize(920, 560);
+    setSize(940, 560);
 
     titleLabel.setText("HARMONIC SERIES SYNTHESISER", juce::dontSendNotification);
     titleLabel.setFont(juce::FontOptions(20.0f, juce::Font::bold));
     titleLabel.setColour(juce::Label::textColourId, juce::Colour(0xffedf2f7));
     addAndMakeVisible(titleLabel);
 
+    // Knobs 0..3: Harmonic Mapping (4 knobs)
     addKnob("rootNote", "Root MIDI");
     addKnob("belowMode", "Below (0/1)");
     addKnob("harmonicTilt", "Harmonic Tilt");
     addKnob("glideTime", "Glide (s)");
 
-    addChoice("osc1Wave", "Osc 1", osc1WaveBox);
-    addChoice("osc2Wave", "Osc 2", osc2WaveBox);
+    // Dropdowns: Oscillators
+    addChoice("osc1Wave", "Osc 1", osc1WaveCtrl);
+    addChoice("osc2Wave", "Osc 2", osc2WaveCtrl);
+
+    // Knobs 4..9: Oscillators (6 knobs)
     addKnob("osc2HarmonicMult", "Osc 2 Harm");
     addKnob("osc2FineCents", "Osc 2 Cents");
     addKnob("oscMix", "Osc Mix");
@@ -25,13 +29,34 @@ HarmonicSeriesSynthesiserAudioProcessorEditor::HarmonicSeriesSynthesiserAudioPro
     addKnob("subLevel", "Sub Level");
     addKnob("driftAmount", "Drift");
 
-    addChoice("filterType", "Filter", filterTypeBox);
-    addChoice("filterSlope", "Slope", filterSlopeBox);
+    // Dropdowns: Filter
+    addChoice("filterType", "Filter", filterTypeCtrl);
+    addChoice("filterSlope", "Slope", filterSlopeCtrl);
+
+    // Knobs 10..13: Filter (4 knobs)
     addKnob("cutoffHz", "Cutoff Hz");
     addKnob("resonance", "Resonance");
     addKnob("filterEnvAmt", "Env Depth");
     addKnob("keyTrack", "Key Track");
 
+    // LFO Sync button & dropdowns
+    lfoSyncAttachment = std::make_unique<ButtonAttachment>(
+        audioProcessor.apvts, "lfoSync", lfoSyncButton);
+    lfoSyncButton.setColour(juce::ToggleButton::textColourId, juce::Colour(0xffe2e8f0));
+    addAndMakeVisible(lfoSyncButton);
+
+    addChoice("lfoSyncDiv", "Sync Div", lfoSyncDivCtrl);
+    addChoice("lfoDest", "LFO Dest", lfoDestCtrl);
+
+    // Knobs 14..19: LFO & Stereo Delay (6 knobs)
+    addKnob("lfoRateHz", "LFO Hz");
+    addKnob("lfoDepth", "LFO Depth");
+    addKnob("stereoWidth", "Width");
+    addKnob("delayMix", "Delay Mix");
+    addKnob("delayFeedback", "Feedback");
+    addKnob("masterGain", "Output dB");
+
+    // Knobs 20..27: Amp & Filter Envelopes (8 knobs)
     addKnob("ampAttack", "Amp A");
     addKnob("ampDecay", "Amp D");
     addKnob("ampSustain", "Amp S");
@@ -40,21 +65,6 @@ HarmonicSeriesSynthesiserAudioProcessorEditor::HarmonicSeriesSynthesiserAudioPro
     addKnob("fltDecay", "Flt D");
     addKnob("fltSustain", "Flt S");
     addKnob("fltRelease", "Flt R");
-
-    lfoSyncAttachment = std::make_unique<ButtonAttachment>(
-        audioProcessor.apvts, "lfoSync", lfoSyncButton);
-    lfoSyncButton.setColour(juce::ToggleButton::textColourId, juce::Colour(0xffe2e8f0));
-    addAndMakeVisible(lfoSyncButton);
-
-    addChoice("lfoSyncDiv", "Sync Div", lfoSyncDivBox);
-    addChoice("lfoDest", "LFO Dest", lfoDestBox);
-    addKnob("lfoRateHz", "LFO Hz");
-    addKnob("lfoDepth", "LFO Depth");
-
-    addKnob("stereoWidth", "Width");
-    addKnob("delayMix", "Delay Mix");
-    addKnob("delayFeedback", "Feedback");
-    addKnob("masterGain", "Output dB");
 }
 
 void HarmonicSeriesSynthesiserAudioProcessorEditor::addKnob(const juce::String& paramID, const juce::String& text)
@@ -80,36 +90,38 @@ void HarmonicSeriesSynthesiserAudioProcessorEditor::addKnob(const juce::String& 
 }
 
 void HarmonicSeriesSynthesiserAudioProcessorEditor::addChoice(
-    const juce::String& paramID, const juce::String& text, juce::ComboBox& box)
+    const juce::String& paramID, const juce::String& text, ChoiceControl& control)
 {
     auto* param = dynamic_cast<juce::AudioParameterChoice*>(audioProcessor.apvts.getParameter(paramID));
     if (param != nullptr)
     {
-        box.clear();
-        box.addItemList(param->choices, 1);
+        control.box.clear();
+        control.box.addItemList(param->choices, 1);
     }
-    box.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff1e293b));
-    box.setColour(juce::ComboBox::textColourId, juce::Colour(0xfff1f5f9));
-    box.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff475569));
-    addAndMakeVisible(box);
+    control.box.setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff1e293b));
+    control.box.setColour(juce::ComboBox::textColourId, juce::Colour(0xfff1f5f9));
+    control.box.setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff475569));
+    addAndMakeVisible(control.box);
 
-    auto lbl = std::make_unique<juce::Label>();
-    lbl->setText(text, juce::dontSendNotification);
-    lbl->setJustificationType(juce::Justification::centredLeft);
-    lbl->setFont(juce::FontOptions(11.5f));
-    lbl->setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
-    addAndMakeVisible(*lbl);
+    control.label.setText(text, juce::dontSendNotification);
+    control.label.setJustificationType(juce::Justification::centredLeft);
+    control.label.setFont(juce::FontOptions(11.0f));
+    control.label.setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
+    addAndMakeVisible(control.label);
 
-    comboAttachments.push_back(std::make_unique<ComboAttachment>(audioProcessor.apvts, paramID, box));
+    control.attachment = std::make_unique<ComboAttachment>(audioProcessor.apvts, paramID, control.box);
+}
 
-    // Store label inside a dummy knob entry or manage via separate vector
-    auto holder = std::make_unique<RotaryKnob>();
-    holder->label.setText(text, juce::dontSendNotification);
-    holder->label.setJustificationType(juce::Justification::centred);
-    holder->label.setFont(juce::FontOptions(11.5f));
-    holder->label.setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
-    addAndMakeVisible(holder->label);
-    knobs.push_back(std::move(holder));
+void HarmonicSeriesSynthesiserAudioProcessorEditor::layoutKnob(RotaryKnob& k, juce::Rectangle<int> cell)
+{
+    k.label.setBounds(cell.getX(), cell.getY(), cell.getWidth(), 16);
+    k.slider.setBounds(cell.withTrimmedTop(16));
+}
+
+void HarmonicSeriesSynthesiserAudioProcessorEditor::layoutChoice(ChoiceControl& c, juce::Rectangle<int> bounds)
+{
+    c.label.setBounds(bounds.getX(), bounds.getY(), bounds.getWidth(), 14);
+    c.box.setBounds(bounds.withTrimmedTop(14));
 }
 
 void HarmonicSeriesSynthesiserAudioProcessorEditor::paint(juce::Graphics& g)
@@ -129,76 +141,58 @@ void HarmonicSeriesSynthesiserAudioProcessorEditor::paint(juce::Graphics& g)
                    juce::Justification::centredLeft);
     };
 
-    drawPanel({ 16, 48, 280, 175 }, "HARMONIC MAPPING");
-    drawPanel({ 308, 48, 596, 175 }, "OSCILLATORS");
-    drawPanel({ 16, 235, 430, 165 }, "FILTER");
-    drawPanel({ 458, 235, 446, 165 }, "LFO & STEREO DELAY");
-    drawPanel({ 16, 412, 888, 132 }, "AMP & FILTER ENVELOPES");
+    drawPanel({ 16, 48, 286, 175 }, "HARMONIC MAPPING");
+    drawPanel({ 314, 48, 610, 175 }, "OSCILLATORS");
+    drawPanel({ 16, 235, 436, 165 }, "FILTER");
+    drawPanel({ 464, 235, 460, 165 }, "LFO & STEREO DELAY");
+    drawPanel({ 16, 412, 908, 132 }, "AMP & FILTER ENVELOPES");
 }
 
 void HarmonicSeriesSynthesiserAudioProcessorEditor::resized()
 {
     titleLabel.setBounds(18, 12, 500, 28);
 
-    auto layoutKnobInCell = [](RotaryKnob* k, juce::Rectangle<int> cell)
-    {
-        if (k == nullptr)
-            return;
-        k->label.setBounds(cell.getX(), cell.getY(), cell.getWidth(), 16);
-        auto sliderArea = cell.withTrimmedTop(16);
-        if (k->slider.getParentComponent() != nullptr)
-        {
-            k->slider.setVisible(true);
-            k->slider.setBounds(sliderArea);
-        }
-    };
-
-    // Harmonic mapping row (4 items)
-    const int hmW = 64;
+    // Harmonic mapping row (knobs 0..3)
     for (int i = 0; i < 4 && i < static_cast<int>(knobs.size()); ++i)
-        layoutKnobInCell(knobs[static_cast<size_t>(i)].get(), { 26 + i * (hmW + 4), 76, hmW, 136 });
+        layoutKnob(*knobs[static_cast<size_t>(i)], { 26 + i * 68, 76, 65, 136 });
 
-    // Oscillator controls
-    osc1WaveBox.setBounds(320, 82, 86, 24);
-    osc2WaveBox.setBounds(414, 82, 86, 24);
-    const int oscKnobStart = 4;
+    // Oscillator controls (2 dropdowns + knobs 4..9)
+    layoutChoice(osc1WaveCtrl, { 326, 78, 88, 38 });
+    layoutChoice(osc2WaveCtrl, { 420, 78, 88, 38 });
     for (int i = 0; i < 6; ++i)
     {
-        const int idx = oscKnobStart + i;
+        const int idx = 4 + i;
         if (idx < static_cast<int>(knobs.size()))
-            layoutKnobInCell(knobs[static_cast<size_t>(idx)].get(), { 508 + i * 64, 76, 62, 136 });
+            layoutKnob(*knobs[static_cast<size_t>(idx)], { 514 + i * 66, 76, 63, 136 });
     }
 
-    // Filter controls
-    filterTypeBox.setBounds(28, 270, 96, 24);
-    filterSlopeBox.setBounds(28, 314, 96, 24);
-    const int fltKnobStart = 10;
+    // Filter controls (2 dropdowns + knobs 10..13)
+    layoutChoice(filterTypeCtrl, { 28, 266, 98, 38 });
+    layoutChoice(filterSlopeCtrl, { 28, 312, 98, 38 });
     for (int i = 0; i < 4; ++i)
     {
-        const int idx = fltKnobStart + i;
+        const int idx = 10 + i;
         if (idx < static_cast<int>(knobs.size()))
-            layoutKnobInCell(knobs[static_cast<size_t>(idx)].get(), { 134 + i * 76, 262, 72, 128 });
+            layoutKnob(*knobs[static_cast<size_t>(idx)], { 136 + i * 76, 262, 73, 128 });
     }
 
-    // LFO & Delay controls
-    lfoSyncButton.setBounds(470, 266, 74, 24);
-    lfoSyncDivBox.setBounds(470, 296, 74, 24);
-    lfoDestBox.setBounds(470, 326, 74, 24);
+    // LFO & Delay controls (Sync toggle + 2 dropdowns + knobs 14..19)
+    lfoSyncButton.setBounds(476, 264, 76, 22);
+    layoutChoice(lfoSyncDivCtrl, { 476, 290, 76, 36 });
+    layoutChoice(lfoDestCtrl, { 476, 330, 76, 36 });
 
-    const int lfoKnobStart = 14;
     for (int i = 0; i < 6; ++i)
     {
-        const int idx = lfoKnobStart + i;
+        const int idx = 14 + i;
         if (idx < static_cast<int>(knobs.size()))
-            layoutKnobInCell(knobs[static_cast<size_t>(idx)].get(), { 552 + i * 57, 262, 55, 128 });
+            layoutKnob(*knobs[static_cast<size_t>(idx)], { 558 + i * 59, 262, 56, 128 });
     }
 
-    // Envelopes (8 ADSR knobs)
-    const int envKnobStart = 20;
+    // Envelopes (knobs 20..27)
     for (int i = 0; i < 8; ++i)
     {
-        const int idx = envKnobStart + i;
+        const int idx = 20 + i;
         if (idx < static_cast<int>(knobs.size()))
-            layoutKnobInCell(knobs[static_cast<size_t>(idx)].get(), { 28 + i * 108, 436, 102, 100 });
+            layoutKnob(*knobs[static_cast<size_t>(idx)], { 28 + i * 111, 436, 105, 100 });
     }
 }
