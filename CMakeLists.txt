@@ -25,6 +25,8 @@ juce_add_plugin(HarmonicSeriesSynthesiser
     FORMATS VST3
     PRODUCT_NAME "Harmonic Series Synthesiser")
 
+juce_generate_juce_header(HarmonicSeriesSynthesiser)
+
 target_sources(HarmonicSeriesSynthesiser
     PRIVATE
         Source/PluginProcessor.h
