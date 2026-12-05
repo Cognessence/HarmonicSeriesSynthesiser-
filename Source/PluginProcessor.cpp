@@ -409,7 +409,6 @@ void HarmonicSeriesSynthesiserAudioProcessor::processBlock(juce::AudioBuffer<flo
         return { hIndex, tilt };
     };
 
-    int midiIndex = 0;
     auto midiIterator = midiMessages.cbegin();
 
     const int delaySize = static_cast<int>(delayBufferL.size());
@@ -448,7 +447,6 @@ void HarmonicSeriesSynthesiserAudioProcessor::processBlock(juce::AudioBuffer<flo
             }
             ++midiIterator;
         }
-        ++midiIndex;
 
         currentHarmonicIndex += (targetHarmonicIndex - currentHarmonicIndex) * glideCoeff;
         currentTiltGain += (targetTiltGain - currentTiltGain) * 0.005;
@@ -498,10 +496,10 @@ void HarmonicSeriesSynthesiserAudioProcessor::processBlock(juce::AudioBuffer<flo
         const float fltVal = filterEnv.getNextSample();
 
         double voiceSample = ((1.0 - oscMix) * s1 + oscMix * s2 + sub * 0.5)
-                           * effectiveTilt
-                           * static_cast<double>(noteVelocity)
-                           * static_cast<double>(ampVal)
-                           * 0.35;
+            * effectiveTilt
+            * static_cast<double>(noteVelocity)
+            * static_cast<double>(ampVal)
+            * 0.35;
 
         const float curCutoff = smoothedCutoff.getNextValue();
         const float curRes = smoothedResonance.getNextValue();
@@ -511,9 +509,9 @@ void HarmonicSeriesSynthesiserAudioProcessor::processBlock(juce::AudioBuffer<flo
         const double lfoCutoffFactor = (lfoDest == 0) ? std::pow(2.0, lfoVal * 2.5) : 1.0;
         const double envCutoffFactor = std::pow(2.0, filterEnvAmt * static_cast<double>(fltVal) * 3.5);
         const double modCutoff = static_cast<double>(curCutoff)
-                               * std::pow(2.0, keyTrackOctaves)
-                               * envCutoffFactor
-                               * lfoCutoffFactor;
+            * std::pow(2.0, keyTrackOctaves)
+            * envCutoffFactor
+            * lfoCutoffFactor;
 
         updateFilterCoefficients(modCutoff, static_cast<double>(curRes), filterType, filterSlope);
 
@@ -523,10 +521,10 @@ void HarmonicSeriesSynthesiserAudioProcessor::processBlock(juce::AudioBuffer<flo
 
         // Subtle stereo spread from oscillator difference
         const double stereoDiff = ((1.0 - oscMix) * s1 - oscMix * s2)
-                                  * effectiveTilt
-                                  * static_cast<double>(noteVelocity)
-                                  * static_cast<double>(ampVal)
-                                  * 0.12 * stereoWidth;
+            * effectiveTilt
+            * static_cast<double>(noteVelocity)
+            * static_cast<double>(ampVal)
+            * 0.12 * stereoWidth;
 
         float dryL = static_cast<float>(static_cast<double>(filtered) + stereoDiff);
         float dryR = static_cast<float>(static_cast<double>(filtered) - stereoDiff);
